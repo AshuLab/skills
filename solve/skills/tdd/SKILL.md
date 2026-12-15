@@ -5,34 +5,27 @@ description: Write code test-first in an agreed seam - the red->green loop, what
 
 # tdd - red -> green, one behavior at a time
 
-Optional by design.
-Reach for it when the behavior is specifiable up front and a seam exists.
+Optional by design: reach for it when the behavior is specifiable up front and a seam exists.
 Skip it for exploration, throwaway code, or pure-visual UI - there the loop lies to you.
 
 ## The loop
 
-1. **Red** - write a test for behavior that doesn't exist yet. Run it, watch it fail.
-2. **Green** - write the least code that makes it pass.
-3. **Refactor** - clean up now that the test has your back.
-
-Policing the refactor isn't this loop's job - that belongs to `code-review`.
+1. **Red** - a test for behavior that doesn't exist yet. Run it and watch it fail because the behavior is missing, not because the test is broken.
+2. **Green** - the least code that makes it pass.
+3. **Refactor** - clean up now that the test has your back. Policing the refactor is `code-review`'s job, not this loop's.
 
 ## Seams first
 
-Don't write a test until you've agreed *where* it goes.
-The seam comes from `to-spec`; if it didn't, agree it with the user before the first test.
-Same rule either way - the **broadest** seam that still isolates the behavior.
+No test until you've agreed *where* it goes.
+The seam comes from `to-spec` - on the story's line in the spec's Scope (the ticket points to it); "this story ships without tests" is a decision too - skip the loop.
+None recorded -> agree it with the user before the first test: the existing boundary by default, extracting a new seam only with their yes. Nobody to answer -> the existing boundary, extract nothing, and note it wherever your work is reported.
+Either way, the **broadest** seam that still isolates the behavior.
 
 ## What a good test is
 
-- Tests **behavior, not implementation**. If it breaks when you refactor without changing behavior, it's a bad test.
-- Can actually fail. A test that can't go red proves nothing.
+Tests **behavior, not implementation** - one that breaks on a refactor that doesn't change behavior is a bad test. And it can actually fail: one that can't go red proves nothing.
 
-## Anti-patterns
-
-- **Implementation-coupled** - asserts on internals; breaks on every refactor.
-- **Tautological** - restates the code; green no matter what.
-- **Horizontal** - tests a layer instead of a behavior end to end.
+Anti-patterns: **implementation-coupled** (asserts on internals), **tautological** (restates the code, green no matter what), **horizontal** (tests a layer instead of a behavior end to end).
 
 ## No test infrastructure yet?
 
@@ -42,6 +35,5 @@ Don't fake it.
 
 ## Bugs
 
-A reproduced bug is a red test.
-Write the repro as a failing test, make it green, and it stays as a regression test.
+A reproduced bug is a red test: write the repro as a failing test, make it green, and it stays as a regression test.
 This is how `diagnose` closes the loop.

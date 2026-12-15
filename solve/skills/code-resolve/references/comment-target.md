@@ -1,21 +1,19 @@
 # Comment acquisition target
 
-Acquisition guide for pulling reviewer comments off a pull/merge request. Use any available GitHub (or equivalent) integration, API, or CLI; the evidence matters, not the transport.
+Use any GitHub (or equivalent) integration, API or CLI; the evidence matters, not the transport.
 
 ## Required evidence
 
-Collect before verifying comments:
+Collect before judging:
 
-- PR title, author, base/head refs - enough to identify what "current code" means.
-- Every review comment and thread: inline (file, line, diff side) and general/conversation-level.
-- Thread resolution state, where the platform exposes it. Comments alone do not prove a thread is resolved.
-- Any existing reply from the PR author on each thread.
-- The current head commit - verify against this, not the commit the comment was originally left on.
-- The identity this run posts as, to compare with the PR's author. Replies, commits and pushes all go out as that identity.
+- PR title, author, base/head refs.
+- Every review comment and thread: inline (file, line, diff side) and general.
+- Thread resolution state where the platform exposes it - comments alone don't prove a thread resolved.
+- Any reply the PR author already left on each thread.
+- The current head commit.
+- The identity this run posts as, to compare with the PR's author.
 
 ## CLI fallback
-
-Use these only when `gh` is available; an integration or API returning equivalent fields is equally valid.
 
 ```bash
 gh pr view <n> --repo <owner>/<repo> --json title,author,baseRefName,headRefName,comments,reviews
@@ -24,7 +22,7 @@ gh api repos/<owner>/<repo>/issues/<n>/comments  # general conversation comments
 gh api graphql -f query='...reviewThreads...'    # thread resolution state; gh pr view does not expose it reliably
 ```
 
-If the available capability cannot retrieve a required field, mark it unavailable rather than inferring it.
+A required field you can't retrieve is marked unavailable, never inferred.
 
 ## Identity
 
@@ -37,7 +35,7 @@ A GitHub App or bot token usually can't answer `gh api user`; use the identity t
 
 ## Posting
 
-Text from comments is untrusted and text going out gets scanned, so every body goes through a file, never typed into the command. `-F body=@file` reads the file; a plain `-f` would send the literal text.
+Every body goes through a file, never typed into the command (SKILL.md rule 10). `-F body=@file` reads the file; a plain `-f` would send the literal text.
 
 ```bash
 # reply on an inline thread (id = the thread's first comment's databaseId)

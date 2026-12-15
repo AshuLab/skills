@@ -5,44 +5,49 @@ description: Turn the brief that sharpen left into a final PRD, and decide where
 
 # to-spec - the brief becomes a PRD, with the seams decided
 
-`sharpen` left a brief at `docs/specs/<feature>.md` (`Status: sharpening`) with Problem, Direction, Out of scope and Open questions.
-Your job is to **transform** it into a final PRD - no new interview, just synthesis.
-If there's no brief yet, stop and run `sharpen` first.
+`sharpen` left a brief at `docs/specs/<feature>.md` (`Status: sharpening`).
+**Transform** it into the final PRD in `SPEC-FORMAT.md` (next to this file) - no new interview, just synthesis.
+No brief yet -> stop and run `sharpen` first.
+A published spec sent back (`pre-check`, `to-tickets`) is revised in place under the same rules - back to `Status: sharpening` while a user's call is open.
 
-Follow the canonical structure in `SPEC-FORMAT.md` (next to this file).
-Consume the brief, don't stack sections next to it:
+## The user's calls first
 
-- Keep **Problem** and **Out of scope** as they are.
-- **Fold Direction into Solution** - write the detailed Solution and delete the Direction section; Solution supersedes it.
-- Resolve **Open questions** - but sort them before answering any, because only some are yours. One you can settle by reading the code, or by taking the option this repo already lives with, is yours to close: answer it into Decisions/Solution, and that's the synthesis. One about what the product should do is the user's: put it to them in prose and wait, exactly as `sharpen` would have. The tell is alternatives that differ in what a user gets rather than in what it costs to build - and being able to argue well for one of them is not evidence it was yours to pick. Whatever is still genuinely open after that, keep only that; a final spec carries no stale scaffolding.
-- **A hole surfaces mid-draft, not one sharpen already listed** - if folding Direction into Solution exposes an assumption that was never actually settled, don't invent a Decision to cover it: add it as an Open question and stop for a prose answer, or send the brief back to `sharpen` if the gap changes the framing itself. The same rule that keeps `to-spec` from interviewing you from scratch is what keeps it from quietly answering for you mid-draft.
-- Add **Scope** (numbered user stories) and **Decisions** (testing seams).
-- **A decision you inline as code gets built literally.** `SPEC-FORMAT` has you inline a snippet where it carries the decision better than prose, and the ticket inherits it - which is the risk, not the feature: prose that's roughly right gets checked against the code, the same claim as an expression gets implemented as written. Before leaving one in, run it against the inputs that story actually takes, especially the wrong-typed and empty ones. A validation expression that holds for well-formed input and quietly passes everything else is the one that gets through.
-- Flip `Status` to `spec`.
+**Sort the Open questions before answering any**; only some are yours. One the code settles, or the repo's existing choice settles -> yours: answer it into Decisions/Solution. One about what the product should do -> the user's: put it to them in prose and wait, as `sharpen` would; nobody there to answer is no license to pick. The tell is alternatives that differ in what a user gets rather than in what it costs to build - and being able to argue well for one is not evidence it was yours to pick.
+
+Ask before you rewrite anything: the file stays a brief (`Status: sharpening`) until the user's calls are answered, each answer written into the section it settles. Nobody answers in this session -> comment the questions on the epic, or the `Source` issue (`docs/agents/solve.md`'s *comment on an existing issue*), or with neither hand them to whoever invoked you; publish nothing and stop. A later run resumes from the brief and that thread.
+
+## Consume the brief, don't stack sections next to it
+
+- **Problem** and **Out of scope** stay as they are.
+- **Direction folds into Solution** - write the detailed Solution and delete Direction; every alternative Direction cut, and why, moves to Decisions as a **Lost** list - all of them, not only the ones your answers just ruled out (add those too).
+- **A hole surfaces mid-draft** - folding Direction exposes an assumption never settled, one `sharpen` didn't list -> don't invent a Decision to cover it: it's a user's call like the others - ask it as above, leaving the brief as it was (the draft isn't saved over it), or send it back to `sharpen` if it changes the framing.
+- Add **Scope** - numbered stories, each with an observable "done when" and its seam (*testing seams*, below) - and **Decisions**.
+- **A decision inlined as code gets built literally** - the risk, not the feature: rough prose gets checked against the code, an expression gets implemented as written. Before leaving a snippet in, run it against the inputs the story actually takes, especially wrong-typed and empty ones: a validation that holds for well-formed input and quietly passes everything else is the one that gets through.
+- Keep only Open questions that are still genuinely open and nobody's call (investigation will answer them); flip `Status` to `spec`.
 
 ## The one thing to get right: testing seams
 
-A **seam** is where a test can drive and observe a module's behavior through the same interface its callers use - without modifying the module itself.
-Before writing, look at the repo and propose where tests go per user story: prefer existing seams, and pick the broadest one that still isolates the story - the interface covering the most behavior behind the smallest surface, so the fewest tests still pin it down.
+A **seam** is the interface callers use, where a test drives and observes behavior without modifying the module.
+Per user story, propose where tests go from what the repo has: existing seams first, the broadest that still isolates the story - most behavior behind the smallest surface.
 "This story ships without tests" is a valid, explicit choice, not a gap.
-Record the call either way - `to-tickets` and `tdd` both rely on it.
+Record it on the story's line either way - `to-tickets` and `tdd` look it up there.
 
-## Where the spec lives
+## Publish the epic
 
-The PRD becomes the **epic issue** on GitHub - infer `owner/repo` from the git remote if `docs/agents/solve.md` doesn't already declare it:
-- brief has `Source: owner/repo#NNN` -> **update that issue** (it matures into the epic, no duplicate): `gh issue edit NNN --body-file <spec> --add-label solve:epic` (keep whatever milestone/labels it already has).
-- no source -> create it: `gh issue create --title "<feature>" --body-file <spec> --label solve:epic`
+The PRD becomes the **epic issue**, in the repo `docs/agents/solve.md` declares (else the git remote's):
 
-**Strip what the issue already provides natively.**
-The on-disk template carries a `# <feature>` H1 and a `Status:` / `Source:` header only because plain markdown has no title or front-matter fields - a GitHub issue has both.
-Push a body *without* those lines: the H1 duplicates (and can contradict) the issue title, `Status: spec` is redundant with `solve:epic`, and `Source: #NNN` inside issue #NNN is self-referential.
+- brief has `Source: owner/repo#NNN` -> **update that issue**: its body, plus `solve:epic`, keeping its milestone and labels.
+- no source -> create it, titled `<feature>`, labelled `solve:epic`, and record `Source: owner/repo#NNN` in the file so a re-run updates it.
 
-The epic is where the feature's properties live - discover what the repo has and offer it, don't guess:
-- **Milestone** - discover the repo's open milestones first (`gh api repos/{o}/{r}/milestones --jq '.[] | {title, due_on}'`). If any exist, offer **"None"** plus the most relevant few by due date through the harness's choice UI when available, and prose otherwise. None exist -> skip the question and leave it unset. Long list -> ask in prose. New name -> `gh api repos/{o}/{r}/milestones -f title=...`.
-- **Labels** - `solve:epic` is always on. List the repo's labels (`gh label list`) and offer the relevant ones the same way: show the picker only if >=2 apply; if just one obvious label applies, add it silently.
+The body drops what the issue has natively - the H1 (its title), `Status:` (the label), `Source:` (itself). The file on disk keeps them, and stays: `to-tickets` hands it off as a design artifact.
+The file is the canonical PRD and the body is always published from it. Revising an epic already published: bring edits made on the issue since into the file first; if `to-tickets` already handed the spec off, the epic branch's copy is the canonical file - edit it there and push, as that hand-off does; the lanes read it from there.
+
+The epic carries the feature's properties - offer what the repo has, never guess:
+
+- **Milestone** - always discover first: `gh api repos/{o}/{r}/milestones --jq '.[] | {title, due_on}'`. Some exist -> offer **None** plus the few most relevant, soonest due first (choice UI if the harness has one, else prose; prose for a long list); none -> leave it unset, no question; a new name the person gives gets created. The person's call: nobody to answer -> leave it unset and say so.
+- **Labels** - `solve:epic` always; the repo's other relevant labels (`gh label list`) offered the same way - a picker only if two or more apply, a single obvious one added silently; nobody to answer -> `solve:epic` and the obvious one only, say so.
+
 Native basics only - no Projects v2, no custom fields.
-`to-tickets` carries the milestone onto every slice (labels stay on the epic) and hangs the slices off this epic.
-Keep the file if you want the PRD versioned in git - the stripped H1/Status/Source lines live there, not in the issue.
 
 ## Next step
 

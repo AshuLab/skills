@@ -5,91 +5,77 @@ description: "Publishes a code-review report on the PR - inline comments in one 
 
 # code-post - Deliver a Review Where It Belongs
 
-`code-review` finds and reports; it never publishes. `code-post` runs once the caller has read that report and decided it should go out.
+You deliver a `code-review` report the caller has already read; you never review. Being invoked is the go-ahead: post the review as written, unless step 1 asks a question or a step 4 condition holds.
 
-**Being invoked is the go-ahead to deliver the review the caller read.** `code-post` posts it straight away, as written. It stops and shows the exact package first only when the delivery would differ from that review (step 4 lists when), or when the caller asks to see it first. Post nothing that fails re-verification.
+## Contract
 
-## Publishing contract
+1. **Re-verify first.** Read the current code at each `file:line`; post only what you re-confirm (already fixed -> *Dropped*, never mentioned to the author - not even in the unattended left-out line).
+2. **Keep the certainty.** A `probable` finding goes out with its assumption and what would confirm it - never as a flat assertion.
+3. **The stance is the caller's.** A plain comment unless the caller names approve or request-changes; never inferred from the Verdict.
+4. **One submission.** All inline comments go out as a single review.
+5. **No duplicates.** Check existing comments first - yours from an earlier run, or another reviewer's.
 
-Rules that bind every finding:
+## 1 - Resolve source and target
 
-1. **Re-verify before publishing.** Read the current code at each `file:line`, not the state the review saw. Already fixed -> drop it: it goes in *Dropped* when the package is shown (step 4 stops for this, since the Verdict no longer matches), never to the author. Never post a finding you have not re-confirmed.
-2. **Certainty travels with the finding.** Post a `probable` finding with its assumption and what would confirm it. Never launder `probable` into a flat assertion by dropping the hedge.
-3. **The stance is the caller's, not yours.** Default to a plain comment; never select approve or request-changes on your own - offer it in the stop package or in the report after posting.
-4. **One submission, not many.** Inline comments go out as a single review.
-5. **Never post the same thing twice.** Check existing comments first - yours from a previous run, or another reviewer who already said it.
-6. **Carry the positives.** `code-review`'s *Solid* section goes in the review body.
+**Source:**
 
-## 1 - Resolve the source and the target
+- A `code-review` report from this session, or a file, paste or link with one -> use it. If a supplied one lacks certainty labels, severities or *Solid*, map what it has, name the rules you can't apply, never invent the rest.
+- None -> stop: run `code-review` first.
 
-Resolve inputs semantically; slash commands or tool names are client-specific.
+**Target:**
 
-**Source** - the review being delivered:
+- PR URL or number -> that PR.
+- None given -> the PR the source names; only if it names none, the current branch's open PR.
+- No PR -> hand the report back as a file and say why; never invent a destination.
 
-- A report produced by `code-review` earlier in this session -> use it.
-- A file, paste, or link containing one -> use it, and state what's unavailable. A foreign review may carry no certainty labels, no severities and no *Solid* section; map what it has onto the rules below and name the ones you can't apply - never invent the missing parts.
-- No report anywhere -> stop and say so; run `code-review` first. This skill delivers a review, it never performs one.
+State source, target, and whether the PR head moved since the review ran. Then, before drafting anything, ask (unattended: see step 4):
 
-**Target** - where it goes:
-
-- Pull-request URL or number -> that PR.
-- No target, but the source names one or the current branch has an open PR -> resolve it and state what you resolved.
-- No pull request at all (the source is a supplied diff, or a file with no PR to resolve) -> nowhere to comment. Hand the report back as a file and say why; never invent a destination.
-
-State both before doing anything. If the PR's head has moved since the review ran, say so here.
-
-**If the report's Verdict is `Inconclusive`**, say so before going further: the review did not examine the code enough to conclude, and the author would read it as complete. Ask whether to deliver it as is, with the Verdict line stating it, or to re-run `code-review` first. Never deliver it silently.
-
-**If the pull request is the caller's own**, say so and offer the alternatives: apply the fixes directly, or keep the report as notes. Deliver only if they still want it.
-
-An unattended run, with no one to answer either question, delivers: an `Inconclusive` Verdict goes out stating it, and on the caller's own PR the threads are how the author's `code-resolve` gets the work.
+- **`Inconclusive` Verdict** - offer: deliver with the Verdict line stating it, or re-run `code-review`.
+- **The caller's own PR** - offer: apply the fixes directly, or keep the report as notes. Deliver only if they still want it.
 
 ## 2 - Route each finding
 
-Every finding gets exactly one destination. Decide per finding, not per axis.
+One destination per finding:
 
-- **Inline comment** - a concrete `file:line` **that appears in the diff**. GitHub anchors only to changed lines; a finding on untouched code goes to the body, however valid.
-- **Review body** - change-level findings (necessity, scope, bundling), anything whose line is outside the diff, and the *Solid* lines. The report's Verdict line closes the body, verbatim.
-- **A ticket** - a real blocker too large for this pull request, or one that reveals missing work. Publish it through the repository's tracker operations and reference it from the review body, never inline in full.
-- **An ADR or glossary entry** - a design gap or terminology clash, not a defect in this diff. Hand it to `vocab` (this set's glossary and ADR skill) or write it where the repo keeps those; reference it from the body.
-- **Not posted** - the report's Coverage block and any note about the reviewer's own run. It is evidence for whoever read the review, not for the author.
-- **Dropped** - already fixed since the review ran (contract rule 1), already said by someone else (rule 5), or a nitpick the caller chose not to send.
+- **Inline** - a `file:line` on a line the diff changed.
+- **Review body** - change-level findings, findings on lines outside the diff, the report's *Solid* section (always carried), grouped nitpicks. The report's Verdict line closes the body, verbatim.
+- **Ticket** - a real blocker too large for this PR, or missing work it reveals. Create it via the repo's tracker operations; reference it from the body.
+- **ADR / glossary** - a design gap or terminology clash, not a defect in this diff. Hand it to `vocab` (or write it where the repo keeps those); reference it from the body.
+- **Not posted** - the Coverage block and notes on the reviewer's own run.
+- **Dropped** - fixed since the review (rule 1), already said (rule 5), or a nitpick the caller cut.
 
-Severity decides volume:
+By severity:
 
-- **Blockers** - all of them, inline where the line allows it.
-- **Suggestions** - as written; `probable` ones carry their assumption.
-- **Nitpicks** - one grouped comment in the body, never one inline each. Offer dropping them entirely.
+- **Blockers** - all of them, inline where the line allows. Each opens with `**Blocker:**` - in the body, as its own paragraph - so `code-resolve` knows the reviewer closes that thread. A Blocker whose ticket isn't created (unattended, or creation failed) goes inline or in the body instead, and isn't named as left out.
+- **Suggestions** - as written.
+- **Nitpicks** - one grouped comment in the body, never inline. Offer to drop them only in the stop package; never stop just for that.
 
-## 3 - Draft the comments
+## 3 - Draft
 
-Each comment is the finding, not a retelling of it. Keep `code-review`'s shape: the defect, its consequence, the smallest concrete fix, each on its own paragraph so GitHub does not run them together.
+Each comment keeps `code-review`'s shape: defect, consequence, smallest fix - one paragraph each.
 
-- Address the code, never the author. "This drops the guard on X" - not "you forgot".
-- No preamble, no "great work overall", no restating the diff back.
-- A suggested-change block only where the fix is genuinely a one-line substitution verified against current code.
-- Inherit language and tone from the session; the report and the comments should read as one voice.
-- Open every Blocker comment with `**Blocker:**`. The author's `code-resolve` reads it to know the thread is the reviewer's to close.
+- Address the code, not the author.
+- No preamble, praise filler or restated diff.
+- A suggested-change block only for a one-line substitution verified against current code.
+- Language and tone from the session.
 
 ## 4 - Post, or stop and show
 
-Build the package below. Then **post it straight away** (step 5) when it is the review the caller read, delivered as written.
+Post straight away (step 5) unless one of these holds - then show the whole package below, before anything is posted or created, and wait for approval:
 
-**Stop and show it instead, and wait for approval,** when any of these holds:
+- A finding no longer re-verifies as written.
+- The PR head moved since the review ran.
+- A ticket or ADR would be created.
+- The caller asked to see it first.
 
-- A finding no longer re-verifies as written: fixed, moved, or changed since the review ran.
-- The PR's head has moved since the review ran.
-- A ticket or ADR would be created. Those are artifacts beyond the review itself.
-- The caller asked to see it first ("show me first", "preview").
+Step 1's questions aren't asked again here. Say which condition stopped you; apply only what the caller approves.
 
-Step 1 already stops for the caller's own PR and for an `Inconclusive` Verdict. The stance is a plain comment unless the request names approve or request-changes; it is never inferred from the Verdict.
-
-When you stop, present the whole delivery before any of it exists on the platform:
+**Unattended** (no one to answer) -> post what holds as written; leave out what needed approval (findings that no longer re-verify, tickets, ADRs) and close the body with one line naming what was left out and why - in the report too. An `Inconclusive` Verdict goes out stating it; the caller's own PR gets the review too. If the Verdict rested on a finding dropped as fixed, leave the Verdict line out and say so in the report. The stance stays a plain comment.
 
 ```markdown
 ## Review body
 
-[The review body: change-level findings, Solid, grouped nitpicks, and the report's Verdict line verbatim]
+[Change-level findings, Solid, grouped nitpicks, and the report's Verdict line verbatim]
 
 ## Inline comments (N)
 
@@ -111,25 +97,17 @@ When you stop, present the whole delivery before any of it exists on the platfor
 Plain comment. The Verdict suggests: {Request changes if `Not ready` | Approve if `Ready` | nothing if `Inconclusive`}. The choice is yours - say so and it changes.
 ```
 
-Say which condition stopped the delivery, and ask for approval. The caller can approve everything, cut or reword individual comments, or change the stance. Apply only what is approved.
-
-**No one to answer** (an unattended run) -> don't hold the whole review back: post what holds as written, leave out what would need approval - findings that no longer re-verify, tickets and ADRs - and close the body with one line naming what was left out and why, so the author sees the gap. Report it too. The stance stays a plain comment.
-
 ## 5 - Post
 
-Straight away, or once approved after a stop, in this order:
+1. **Tickets and ADRs first**, so the body carries their real handles - never a placeholder, never a later edit to the body. A ticket that fails to create doesn't block the review: post without its reference and report it.
+2. **Submit the review** - body plus all inline comments, the approved stance.
+3. **Report what landed** - the text sent, what posted, what failed (partway failures too - never assume success), what was dropped and why, and the Verdict's stance suggestion if it differs from the one used. A comment that fails to anchor because its line moved: name it, never move it to the body silently.
 
-1. **Create the tickets and hand off the ADRs** first, so the review body carries their real handles from the start - no placeholder is ever published, and the body is never edited afterwards. If a ticket fails to create, the review still goes out without that reference and the failure is reported: the review is the deliverable, a side artifact does not hold it hostage.
-2. **Submit the review** - body plus every inline comment, as one submission, with the approved stance.
-3. **Report exactly what landed** - the text that went out, what posted, what failed, what was dropped and why. If the Verdict suggested a stance other than the plain comment you used, say so; the caller can submit it as a follow-up review. If a comment fails to anchor because its line moved, name it; never relocate it to the body silently.
-
-Use whatever GitHub integration, API, or CLI is available. If the submission fails partway, report what succeeded and what did not; never assume success.
-
-Then stop. Replying to whatever the author answers is `code-resolve`'s job, from the other side.
+Then stop: answering the author is `code-resolve`'s job.
 
 ## Delivering a re-review
 
-When the source is a `code-review` re-review, there is no new review to submit - the delivery is thread actions. Same contract: re-verify each verdict against the current code, then post the thread actions straight away if each holds as written. If one no longer does, or the caller asked to see it first, show the exact text and wait for approval - unattended, post the ones that hold and report the rest (step 4).
+A re-review delivers thread actions, not a new review. Same contract: re-verify each verdict, then post straight away. Stop and show the whole delivery once, before posting any of it, when a verdict no longer holds as written, the PR head moved since the re-review, the caller asked to see it first, or new findings hit a step 4 condition. Unattended: post the actions that hold and report the rest. New findings go out without a Verdict line - the re-review's own Verdict is not posted.
 
 ```markdown
 ## Close (N)
@@ -145,6 +123,4 @@ When the source is a `code-review` re-review, there is no new review to submit -
 [Delivered as a normal review, following steps 2-5, or `None`]
 ```
 
-The re-review's own Verdict line is not posted; the delivery is the thread actions above.
-
-Then post the replies, resolve the threads under *Close*, then submit any new findings as one review. Report what landed. Only the reviewer who raised a thread closes a Blocker - never close another reviewer's.
+Post the replies, resolve the *Close* threads, then submit any new findings as one review. Report what landed. Never close a Blocker another reviewer raised: verified fixed -> reply with the fixing commit and leave it open for them.

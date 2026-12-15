@@ -1,21 +1,18 @@
 # Local Git target
 
-Acquisition guide for a local branch, optionally restricted to a file or directory.
+Evidence to gather for a local branch, optionally scoped to a file or directory.
 
 ## Required evidence
 
-1. Confirm the working directory is a Git repository and capture staged, unstaged, and untracked state. Read every in-scope untracked file as a full addition; a filename from status is not reviewable evidence.
-2. Resolve the actual base from repository configuration, remote default branch, branch history, or an existing PR. Do not silently assume `main` when the branch may come from a release branch.
-3. Verify the base ref before analysis.
-4. Collect commits since the merge base, the committed three-dot diff, staged diff, unstaged diff, and behind/ahead counts.
-5. If a path was supplied, scope each diff to it without hiding change-level facts that affect that path.
-6. Run the repository's documented validation when feasible and record the real result.
+1. Confirm it's a Git repository; capture staged, unstaged and untracked state. Read every in-scope untracked file as a full addition - a filename from status is not evidence.
+2. Resolve the real base (repo config, remote default branch, branch history, an existing PR) and verify the ref - not `main` by assumption; it may come from a release branch.
+3. Collect commits since the merge base, the committed three-dot diff, the staged and unstaged diffs, and behind/ahead counts.
+4. With a path, scope each diff to it without hiding change-level facts that affect it.
+5. Run the repo's documented validation when feasible; record the real result.
 
-Bad ref or empty combined diff means stop and report it. An implausible base means ask instead of reviewing the wrong change.
+A bad ref or empty combined diff -> stop and report. An implausible base -> ask rather than review the wrong change. An in-scope untracked file you can't read -> the review is incomplete; say so.
 
 ## CLI fallback
-
-These commands illustrate the evidence when Git is available; adapt them to the resolved base and scope.
 
 ```bash
 git status --short
@@ -28,6 +25,4 @@ git ls-files --others --exclude-standard [-- <path>]
 git rev-list --left-right --count <base>...HEAD
 ```
 
-Open each listed untracked file or render it as a diff against an empty file. If that content is inaccessible, declare the local review incomplete.
-
-Without a PR, intent evidence is weaker. Use referenced tickets, commit messages, or a discoverable PR body; if none independently states the request, follow the main skill's missing-spec rule.
+Intent without a PR: referenced tickets, commit messages or a discoverable PR body; none states the request independently -> the skill's missing-spec rule.
