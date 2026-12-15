@@ -1,6 +1,6 @@
 # Preview shape
 
-Read only when the caller asked to see the batch before it is applied - step 6 in `SKILL.md`. Every comment appears under its outcome, with what would be posted and done, so the caller can approve, cut or reword each one.
+Every comment goes under its outcome, with what would be posted and done, so the caller can approve, cut or reword each one.
 
 ```markdown
 ## Fixed / Already resolved

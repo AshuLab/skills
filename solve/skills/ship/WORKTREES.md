@@ -1,20 +1,18 @@
 # Lane worktrees
 
-How a parallel batch stands up its worktrees. An epic never gets one of its own - it drains in the shared tree (*Pick the tree* in `SKILL.md`); the only worktrees `ship` creates are the lanes below.
+The only worktrees `ship` creates are a parallel batch's lanes; an epic drains in the shared tree (*Pick the tree* in `SKILL.md`).
 
 ## The path
 
-From **Worktrees** in `docs/agents/solve.md` - default `~/.solve/worktrees/<repo>/<feature>/`, `<repo>` being the repository directory's name. A lane is that path with `<feature>` replaced by `<feature>--lane-<N>`. Both segments earn their place: `<feature>` keeps two epics in one repo apart, `<repo>` keeps the same feature name in two repos apart. A configured path dropping `<repo>` collides across repos, and the collision looks exactly like another agent holding your lane.
+From **Worktrees** in `docs/agents/solve.md` - default `~/.solve/worktrees/<repo>/<feature>/`, `<repo>` being the repository directory's name. A lane is that path with `<feature>` replaced by `<feature>--lane-<N>`. `<feature>` keeps two epics in one repo apart, `<repo>` the same feature name in two repos: a configured path without `<repo>` collides across repos, and the collision looks exactly like another agent holding your lane.
 
-`<feature>` is the epic's token, fixed once for the whole epic (*Build it*) - never re-slugify it here.
+`<feature>` is the epic's token, fixed once for the epic (*Build it*) - never re-slugify it here.
 
 ## The record comment
 
-One comment on the epic issue per lane path, so a halted drain still leaves a trace of where each lane lives - and on which machine, which a failing `git worktree add` can't see. Write the text into the run's scratch dir (`mktemp -d`) with a file-write tool, never through the shell, and post it with `gh issue comment <epic> --body-file "<dir>/body"` - `gh` without `--body` or `--body-file` opens an interactive prompt that hangs a drain with no output.
+One comment on the epic issue per lane path, posted when the path is first created (not on reuse), so a halted drain still shows where each lane lives and on which machine. Write the body into the run's scratch dir (`mktemp -d`) with a file-write tool, never through the shell, and post it with `gh issue comment <epic> --body-file "<dir>/body"` - `gh` without `--body` or `--body-file` opens an interactive prompt that hangs a drain with no output.
 
-Fill every `<token>` with its real value. The footer stays informational - no cleanup steps: who removes a lane is `land`'s business and can change, while a posted comment can't. `<user>` is `whoami`, `<host>` is `hostname`, `<os> <arch>` is `uname -sm` - a bare hostname repeats across people and machines.
-
-Lane worktree (the first time the lane path is created; a reused lane needs no second comment):
+Fill every `<token>`: `<user>` is `whoami`, `<host>` is `hostname`, `<os> <arch>` is `uname -sm` - a bare hostname repeats across people and machines. The footer stays informational, no cleanup steps: who removes a lane is `land`'s business and can change; a posted comment can't.
 
 ```markdown
 **Lane <N> worktree**
@@ -29,58 +27,58 @@ Created by [`solve:ship`](https://github.com/AshuLab/skills/blob/main/solve/skil
 
 ## Lane worktrees, for a parallel batch
 
-Up to 3 lane worktrees - the same concurrency cap *Draining an epic* in `SKILL.md` dispatches - alongside the shared tree, where the epic itself drains. A lane is a **slot**, not a per-slice thing - it outlives any one occupant, reused round after round as long as the drain keeps dispatching.
+Up to 3 lanes - the concurrency cap *Draining an epic* in `SKILL.md` dispatches - alongside the shared tree. Every batch uses lanes (concurrent subagents can't share a tree) and nothing turns them off; a single-slice run never creates one. A lane is a **slot**: it outlives its occupants and is reused round after round.
 
-**The path** is *The path* above, `N` from 1 to the concurrency cap. `lane-<N>` is fixed, not slugified, so only `<feature>` itself could collide with another epic's. A configured path inside the repo (`.worktrees/`) nests the lane's checkout in the shared tree - `git status` there sees it as untracked content, tripping the dirty-tree checks *Pick the tree* runs against the batch's own in-flight work - so it needs a `.gitignore` entry, and the default avoids it.
-A batch needs these worktrees every time - concurrent subagents can't share one working tree - and nothing turns them off. A single-slice run never creates one.
+The lane path is *The path* above, `N` from 1 to 3; `lane-<N>` is fixed, not slugified. A configured path inside the repo (`.worktrees/`) nests the lane in the shared tree, where `git status` sees it as untracked content and trips *Pick the tree*'s dirty-tree checks - it needs a `.gitignore` entry; the default avoids it.
 
-**Sizing the round**: before assigning anything, count free lanes - detached HEAD (per *Freeing a lane* below) means free; a named slice branch checked out means occupied, whether by an in-flight build or an unresolved stopped member from an earlier round (*Freeing a lane* never runs for a stopped member, so its lane stays occupied until it resolves). A lane not yet created - true for every lane on a drain's first round - counts as free too: capacity is the concurrency cap minus what's occupied, not a count of worktree paths already on disk. The round's batch is capped at whichever is smaller - 3 currently-startable hub slices, or lanes currently free. A startable slice that doesn't fit waits for the next round, same as any overflow past 3.
+**Sizing the round**: before assigning, count free lanes. Detached HEAD is free; a named slice branch checked out is occupied - an in-flight build, or an earlier round's stopped member not yet resolved. A lane not yet created counts as free: capacity is the cap minus occupied lanes, not the paths on disk. The batch is the smaller of 3 startable hub slices and the free lanes; a slice that doesn't fit waits for the next round.
 
-**Assigning a lane**: one member at a time, in the round's dispatch order - claim each member's lane before moving to the next, so two members never resolve to the same free lane. For each member, first check whether any lane - free or occupied - already has `<member-slice-branch>` checked out. If so, that's the member's lane, unconditionally - this only fires for a member stopped in an earlier round whose lane was never freed, so it stays occupied on its own branch until resolved. Skip the scan below for it.
-No match -> the first free lane, claimed immediately - moved off detached HEAD onto the member's branch - before assigning the next member's lane. Reused if a free one exists from an earlier round in this drain, created if none does. Without the own-branch check first, this scan would hand a resuming stopped member a *different* lane than the one still holding its branch, and creating or switching to that branch there fails - it's already checked out at the member's original lane.
+**Assigning a lane**: one member at a time, in dispatch order, claiming each lane before the next member so two never get the same one. First, if any lane - free or occupied - already has `<member-slice-branch>` checked out, that's the member's lane (a stopped member resuming - its branch can't be checked out anywhere else). Otherwise take the first free lane - reused if one exists, created if not - and move it onto the member's branch right away.
 
-**Creating a lane** (no worktree at that path yet): a batch only dispatches mid-drain, so the epic branch already exists (*Clean the tree, cut the epic branch* in `SKILL.md` already ran) - but a lane can't check out `<epic-branch>` itself: the shared tree already has it checked out, and git refuses a second checkout of the same branch. Cut the member's own slice branch off `<epic-branch>` instead - the same branch *Build it* in `SKILL.md` says a hub slice gets anyway, just cut here rather than after. Base it on `origin/<epic-branch>`, not the local ref: in `github` mode the local ref goes stale the moment an earlier round's member merges server-side (nothing else in this lifecycle updates it), so a lane created mid-drain off the local branch can miss prior rounds' merges - fetch first, same as *Reusing a lane* below:
+**Creating a lane** (no worktree at the path): the shared tree holds `<epic-branch>` and git refuses a second checkout of it, so cut the member's slice branch (*Build it*) here, off the remote epic tip - the local ref misses an earlier round's server-side merges:
 
 ```
 git fetch
 git worktree add --no-track -b <member-slice-branch> <lane-path> origin/<epic-branch>
 ```
 
-Once it's up, record it with *The record comment* above (the lane variant) - once per lane path, the first time it's created. Without this, a batch that halts leaves lane worktrees with no trace beyond `git worktree list` on the machine that created them - exactly the cross-machine gap *Cleanup*'s two-places claim below depends on not existing.
+`--no-track` (here and when reusing), so a stray `git pull` can't merge the epic into the slice and `git branch -d` at step 6 compares against the base. Then post *The record comment* and run *Making it runnable*.
 
-**Reusing a lane** (the path already exists, parked from an earlier occupant): no `worktree add` - the worktree is already there, just move it onto the new member's branch:
+**Reusing a lane** (the path exists, parked by an earlier occupant) - no `worktree add`:
 
 ```
 git -C <lane-path> fetch
 git -C <lane-path> switch --no-track -c <member-slice-branch> origin/<epic-branch>
 ```
 
-Either way, publish the branch the way the delivery mode says (*Lane branches* in `SLICES-GITHUB.md` pushes it right here; `SLICES-LOCAL.md` publishes nothing). The subagent handed that path builds directly on its own slice branch, already checked out - the draining agent resolves the tree and cuts the branch before dispatch, the subagent doesn't cut it itself (*Delegate the build*).
-*Making it runnable*, below, applies the first time a lane is created. A reused lane already has its symlinks and install from the last occupant - skip both **unless** the new branch's lockfile differs (diff it before skipping): a changed lockfile means step 2's install runs again, same as a first-time lane.
+Symlinks and install carry over - skip *Making it runnable* **unless** the new branch's lockfile differs (diff it before skipping); then its step 2 runs again.
 
-**Freeing a lane**: once that member's merge lands (*Close the loop* step 4 in `SKILL.md`), get off its branch so *Close the loop* step 6 can delete it. Not `git switch <epic-branch>` - the shared tree already has it checked out, the same exclusivity *Creating a lane* runs into. Detach instead: `git fetch && git -C <lane-path> switch --detach origin/<epic-branch>` - leave the worktree parked there, at the epic branch's current tip with nothing named checked out. This replaces removing it: a lane is never torn down mid-drain, only parked, ready for the next round's *Assigning a lane* - detached HEAD is free, a named slice branch is occupied.
-A batch that halts on a stopped member (*Draining an epic* in `SKILL.md`) still frees every lane whose member reported `ready-to-merge` - each merges and its lane parks, same as any round. Only the stopped member's lane stays as it was, unparked, for whoever resolves the stop to inspect - don't assign it to a later round until that happens.
-A merge that stays unresolved after the slice-branch attempt (*Resolving a slice-merge conflict* in `SKILL.md`) leaves its member's lane the same way - unparked, still on that member's branch, the attempt's merge aborted so the tree is clean - since this section only runs once a merge actually lands, and an unmerged one never does. Same for any ready-to-merge sibling the conflict's queue-halt skipped before its merge was attempted: no merge landed for it either, so its lane stays unparked too, ready for the next round's retry (*Draining an epic*).
-Resuming that same stopped member later reuses this same lane - *Assigning a lane*'s own-branch check above finds it directly, since the lane was never freed and lane paths aren't derived per slice.
+Either way, publish the branch the way the mode file's *Lane branches* says, before dispatch. The draining agent cuts it; the subagent builds on it, already checked out (*Delegate the build*).
 
-**Removing a lane**: only when the drain has no more work for it - the epic's last round, or a halt with nothing left to retry. `ship` doesn't remove it, `land` does, named in the integration PR body (*Cleanup*, below).
+**Freeing a lane**: once the member's merge lands (*Close the loop* step 4 in `SKILL.md`), get off its branch so step 6 can delete it. Not `git switch <epic-branch>` - the shared tree holds it. Detach: `git fetch && git -C <lane-path> switch --detach origin/<epic-branch>`, and leave the lane parked there. Lanes are never torn down mid-drain.
+Only a landed merge frees a lane. In a halting batch every `ready-to-merge` member still merges and parks; these stay unparked on their own branch:
+- a stopped member's lane - left for whoever resolves the stop to inspect, not assigned to a later round until then;
+- a member whose merge stayed unresolved after the slice-branch attempt (*Resolving a slice-merge conflict* in `SKILL.md`) - attempt aborted, tree clean;
+- a `ready-to-merge` sibling the conflict's queue-halt skipped - retried next round (*Draining an epic*).
+
+Resuming any of them reuses that same lane, through *Assigning a lane*'s own-branch check.
+
+**Removing a lane**: only once the drain has no more work for it - the epic's last round, or a halt with nothing left to retry - and never by `ship`: `land` does it, from the integration PR body (*Cleanup*).
 
 ## Making it runnable
 
-In this order. Config first, because a missing registry credential fails the install itself.
+In this order - config first, because a missing registry credential fails the install itself.
 
-**1. Symlink the gitignored config** - a worktree carries only tracked files, and some of what stays behind is what boots the app. Never copy: a copied secret outlives the worktree.
+**1. Symlink the gitignored config** - a worktree carries only tracked files. Never copy: a copied secret outlives the worktree.
 
-- **Link each of these that actually exists** - `.env` and its variants, `.npmrc` or whatever carries the registry credential, local certs and keyfiles. Check first: `ln -s` to a missing target succeeds silently - a dangling link the app can't read, and nothing says so until the suite fails. If the name isn't gitignored, the link also shows up as an untracked file the next `git add -A` commits.
-- **Never link** - `node_modules`, `dist`, `build`, `coverage`, caches, logs, and this repo's equivalents (`target/`, `vendor/`, `__pycache__`, ...). Derived from *this* branch - sharing them across worktrees ranges from useless to actively broken (native modules, different deps per branch, stale output).
-- Anything else: **can a command recreate it?** Then run the command instead of linking it.
+- **Link each of these that exists** - `.env` and its variants, `.npmrc` or whatever carries the registry credential, local certs and keyfiles. Check first: `ln -s` to a missing target succeeds silently, a dangling link nothing reports until the suite fails. A link whose name isn't gitignored shows up untracked, and the next `git add -A` commits it.
+- **Never link** - `node_modules`, `dist`, `build`, `coverage`, caches, logs, and this repo's equivalents (`target/`, `vendor/`, `__pycache__`, ...). Branch-derived; sharing them ranges from useless to broken (native modules, per-branch deps, stale output).
+- Anything else: if a command can recreate it, run the command instead of linking.
 
-**2. Install dependencies** - the bootstrap command from **Worktrees** when `setup` captured one, otherwise inferred from the repo: the lockfile present, a `Makefile`, the repo's own scripts, `CONTRIBUTING`. No lockfile and nothing declared? Install nothing - don't reach for a command that needs one (`npm ci` fails outright without a lockfile). The bar is an outcome, not a particular command: **the worktree runs the app and the test suite** - every slice's done depends on it.
+**2. Install dependencies** - the bootstrap command from **Worktrees** when `setup` captured one, otherwise inferred from the repo: its lockfile, `Makefile`, own scripts, `CONTRIBUTING`. No lockfile and nothing declared -> install nothing; `npm ci` fails outright without a lockfile. The bar: **the worktree runs the app and the test suite** - every slice's done depends on it.
 
 **3. Report what you linked and installed.**
 
 ## Cleanup
 
-`ship` never removes a lane worktree - it doesn't merge the integration PR, so it never learns when a lane is safe to drop. It leaves the paths in two places instead: the epic-issue comment (survives a halted drain) and the `git worktree remove <path>` calls in the integration PR body, one per lane still standing. `land` actually removes them.
-
-Cleaning up by hand: `git worktree remove` refuses on a dirty tree, so it can't take unmerged work with it, and `git worktree list` is the source of truth (`git worktree prune` clears records of any deleted outside git).
+`ship` never removes a lane - it doesn't merge the integration PR, so it never learns when one is safe to drop. It leaves each path in two places: the record comment on the epic issue (survives a halted drain) and a `git worktree remove <path>` line per standing lane in the integration PR body. `land` removes them.

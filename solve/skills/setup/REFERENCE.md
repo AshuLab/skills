@@ -1,6 +1,6 @@
 # Templates setup writes
 
-Three pieces `setup` writes into the user's repo, so an agent opening it knows this repo uses the solve skills:
+Three pieces `setup` writes into the user's repo:
 
 | Piece | Goes to | Loaded | Filled with |
 |---|---|---|---|
@@ -8,16 +8,12 @@ Three pieces `setup` writes into the user's repo, so an agent opening it knows t
 | Flow | `docs/agents/solve-flow.md` | on demand, by whoever needs the whole picture; no skill reads it | the template, adapted to what the user said is particular |
 | Operations | `docs/agents/solve.md` | by the skills, every run | this repo's real values and particulars (step 5 of `setup`) |
 
-The flow and the operations are separate files on purpose: skills read `solve.md` on every run for the tracker and branching commands, and shouldn't load the orientation they don't use.
-
 **Naming rule:** in prose, always write "the solve skill set" / "solve skills" - never a bare "solve", which reads as the verb "to solve".
 Claude Code invokes skills as `/solve:<name>` or `/follow:<name>`. The native Codex solve plugin uses `$solve:<name>`; follow's standalone Codex skills use `$<name>`. Tracker labels such as `solve:epic` stay as is.
 
 ## Block for the repo's CLAUDE.md / AGENTS.md
 
-Add it to whichever exists, resolving symlinks first (`setup` step 5 has the rule).
-Keep it **minimal** - it auto-loads every session: a few short labelled lines (what it is, the tracker, one pointer per file), one line per paragraph so it matches the prose around it.
-Detail lives in `solve-flow.md` (the flow) and `solve.md` (tracker, branching, lane worktrees), not here.
+Placement per `setup` step 5.
 
 ```markdown
 ## solve skills
@@ -33,8 +29,7 @@ This repo uses the **solve** skill set - ideas ship through `sharpen -> to-spec 
 
 ## docs/agents/solve-flow.md
 
-A summary (not a copy of the plugin README) of how work moves through the solve skills in this repo, in flowing prose (one line per paragraph, not hard-wrapped).
-Written from this template, adapted only to what the user said is particular about the repo; the rest is the same in every repo. No skill reads it - it's for the human or agent who needs the whole picture. It ages with the plugin; running `setup` again rewrites it.
+In flowing prose (one line per paragraph, not hard-wrapped).
 
 ````markdown
 # solve skills - the flow
@@ -74,7 +69,7 @@ Suggested loop: repeat until a review pass has no blockers, then the PR is ready
 - `ship` - an epic drain runs unattended and stops at the draft integration PR; it also stops on a dirty tree, a failed slice, or a merge conflict that can't be resolved cleanly on the slice branch
 - `setup` - a few questions, optional
 
-When nobody can answer: `code-post`, `file-issue`, `land` and `diagnose` stop and hand over (or show) what they prepared instead of acting; `sharpen`, `to-spec` and `to-tickets` wait for the answer. An agent running unattended stops at those points - it doesn't answer for the person.
+When nobody can answer: `land` and `diagnose` stop and hand over what they prepared; `file-issue` hands over its draft (unless `code-resolve` invoked it); `code-post` posts what still holds and leaves out what needed approval, saying so on the PR; `sharpen` and `to-tickets` wait for the answer; `to-spec` comments its open questions on the issue and stops, publishing nothing (the milestone stays unset). An agent running unattended doesn't answer for the person.
 
 ## Reach for these any time
 - the follow skill `pushback` - stress-test an idea, plan or decision, nothing written (`sharpen` invokes it for a raw idea)
@@ -89,6 +84,7 @@ When nobody can answer: `code-post`, `file-issue`, `land` and `diagnose` stop an
 ## Where things live
 - PRDs / specs -> `docs/specs/`
 - Glossary -> `docs/glossary.md` (index) and `docs/glossary/<topic>.md`; ADRs -> `docs/adr/README.md` (index) and `docs/adr/<topic>/` - topics are chosen by `vocab`, always files
+- Research findings -> `docs/research/<topic>.md`
 - Tickets -> GitHub Issues
 
 What each step leaves for the next: `sharpen` a brief in `docs/specs/` -> `to-spec` the PRD, published as the epic issue -> `to-tickets` one sub-issue per slice -> `ship` a PR per slice, then one draft integration PR -> `land` the merge.
@@ -97,9 +93,8 @@ What each step leaves for the next: `sharpen` a brief in `docs/specs/` -> `to-sp
 
 ## docs/agents/solve.md
 
-The operations the skills resolve their verbs against, filled with the repo's real values, in flowing prose (one line per paragraph, not hard-wrapped).
-How to fill it: replace the tokens `setup` resolves - `<base>`, `<destination>`, `<branch-type>`, `<epic-branch>` (`<branch-type>/<feature>/epic`), `<slice-branch>` (`<branch-type>/<feature>/<NNN-slug>`) and `<bootstrap>` (the Worktrees bootstrap) - with real values, and the placeholder `owner/name` (the tracker repo; if the user says the tracker follows `origin`, say that instead of naming a repo), never emitting them literally. Every other angle-bracket token stays exactly as written (`<feature>`, `<repo>`, `<NNN-slug>`, `<NNN>`, `<slug>`, `<n>`, `<pr>`, `<epic>`, `<path>`, `<blocker-branch>`, `<slice-base>`, `<dir>`, ...): the skills fill them at run time (`<repo>` is the repository directory's name, so the Worktrees path survives a merge into another repo). Bootstrap and linked config follow `setup` step 4: drop the bootstrap bullet when there is none to write, and replace `none` with the files it names.
-The section names below (**Tracker**, **Tracker operations**, **Slice delivery**, **Branching**, **Worktrees**) are load-bearing: skills cite them by name (`solve.md` -> **Branching**). Keep these names as they are.
+The operations the skills resolve their verbs against, in flowing prose (one line per paragraph, not hard-wrapped).
+Replace the tokens `setup` resolves - `<base>`, `<destination>`, `<branch-type>`, `<epic-branch>` (`<branch-type>/<feature>/epic`), `<slice-branch>` (`<branch-type>/<feature>/<NNN-slug>`), `<bootstrap>` - and the placeholder `owner/name` (the tracker repo; if the user says the tracker follows `origin`, say that instead of naming a repo) with real values, never literally. Every other angle-bracket token stays exactly as written (`<feature>`, `<repo>`, `<NNN-slug>`, `<NNN>`, `<slug>`, `<n>`, `<pr>`, `<epic>`, `<path>`, `<blocker-branch>`, `<slice-base>`, `<dir>`, ...) - the skills fill them at run time (`<repo>` is the repository directory's name). No bootstrap to write -> drop its bullet; linked config: replace `none` with the files named (`setup` step 4).
 
 ````markdown
 # solve skills - operations
@@ -115,20 +110,20 @@ Epics and tickets are GitHub Issues in `owner/name`, via the `gh` CLI. Labels: `
   - `--parent` is the sub-issue link, `--blocked-by` the real dependency
 - file a raw issue (found along the way, not yet sharpened) -> `gh issue create --title "$(cat "<dir>/title")" --body-file "<dir>/body" --label solve:raw`
   - `<dir>` is the run's scratch dir (`mktemp -d`, owned by the skill). Write `title` and `body` into it with a file-write tool, never through the shell - no `echo`, `printf` or heredoc: a line equal to a heredoc's delimiter ends it and the rest runs - and reuse its literal path, quoted, in every call (shell variables don't persist between calls). `gh` reads the text from the files, so it's never typed into the command
-  - if it fails because `solve:raw` doesn't exist (the repo never ran `setup`): create it with the `solve:raw` line from `SKILL.md` step 3, minus `--force`, then retry
+  - if it fails because `solve:raw` doesn't exist (the repo never ran `setup`): create it with `gh label create solve:raw --color fbca04 --description "Found along the way, not yet sharpened"`, then retry
 - find a similar issue -> `gh issue list --state all --search "$(cat "<dir>/query")"` - `query` is 2-3 plain keywords written the same way, no `key:value` qualifiers like `is:` or `repo:`
-- comment on an existing issue -> `gh issue comment <n> --body-file "<dir>/body"` - `<n>` digits only, from the match you were shown; `body` is written the same way
+- comment on an existing issue -> `gh issue comment <n> --body-file "<dir>/body"` - `<n>` digits only, from the search result you chose; `body` is written the same way
 - claim -> `gh issue edit <n> --add-assignee @me` (leave `solve:refined` as is)
 - close the loop -> `gh pr create` with `Closes #<n>`; merging the slice + closing the issue is under **Branching** (the merge into the epic branch won't auto-close it)
 - find a slice's epic -> `gh issue view <n> --json parent --jq .parent.number` (and `.parent.title` for the `<feature>` token)
-- find the next startable slice of epic `<epic>` -> the lowest-numbered open `solve:refined` slice of that epic that's unassigned and has no OPEN blocker:
+- find the next startable slice of epic `<epic>` -> every open `solve:refined` slice of that epic that's unassigned and has no OPEN blocker, lowest-numbered first (the first is the next one; empty = none startable):
   ```
   gh issue list --label solve:refined --state open --limit 500 \
     --json number,assignees,blockedBy,parent \
     --jq "[.[] | select(.parent?.number == <epic>)
            | select((.assignees | length) == 0)
            | select(([(.blockedBy.nodes // [])[] | select(.state == \"OPEN\")] | length) == 0)]
-          | sort_by(.number) | .[0].number // empty"
+          | sort_by(.number) | .[].number"
   ```
   Scoping to the epic isn't optional: unscoped, this spans every epic in the repo and a drain starts shipping another epic's slices into this one's branch. `--limit` matters for the same reason - the label query is server-side and defaults to 30, the epic filter runs after it.
 

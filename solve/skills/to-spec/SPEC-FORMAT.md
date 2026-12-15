@@ -1,35 +1,29 @@
 # Spec format
 
-The spec file at `docs/specs/<feature>.md` matures in stages - one file:
+One file, `docs/specs/<feature>.md`, matures in stages: `sharpen` writes the **brief** (`Status: sharpening`) to hold the thinking; `to-spec` consumes it into the final **PRD** (`Status: spec`) and publishes it as the epic issue. `land` closing that issue once the epic merges is the terminal signal; the file's `Status:` never changes after that.
+The PRD carries no scaffolding, only the result; what lost along the way is recorded in Decisions, since the brief is rewritten before anything is committed. The file is canonical - the epic issue's body is published from it.
 
-- `sharpen` creates it as a **brief** (`Status: sharpening`) - scaffolding to hold the thinking so it survives the session.
-- `to-spec` **consumes** the brief into a final **PRD** (`Status: spec`) - it folds the scaffolding into the real sections and drops what's now redundant, then publishes it as the epic issue. `land` closing that issue once the epic merges is the terminal signal; the on-disk file's `Status:` never changes after that.
+**Prose style** - flowing prose, one line per paragraph, never hard-wrapped to a fixed width.
 
-The final PRD carries no scaffolding: git history holds the evolution, the document holds only the result.
+## Brief (`Status: sharpening`) - by `sharpen`
 
-**Prose style** - write the spec as flowing prose: one line per paragraph, never hard-wrapped to a fixed column width - the same way these skill files are written.
-
-## Brief (`Status: sharpening`) - written by `sharpen`
-
-Front matter under the title: `Status: sharpening`, plus `Source: owner/repo#NNN` if it came from an existing issue - so `to-spec` updates that issue instead of creating a new epic.
+Under the title: `Status: sharpening`, plus `Source: owner/repo#NNN` if it came from an existing issue.
 
 - **Problem** - who hurts and how we know.
 - **Direction** - the chosen shape of the solution, not the detail; with the alternatives that lost, and why.
 - **Out of scope** - what we are explicitly NOT doing.
-- **Open questions** - what's unresolved (candidates for `research` / prototype).
+- **Open questions** - what's unresolved (candidates for `research` / `prototype`).
 
-## PRD (`Status: spec`) - `to-spec` transforms the brief into this
+## PRD (`Status: spec`) - by `to-spec`, consuming the brief
 
 - **Problem** - kept as-is.
-- **Solution** - the detailed fix. **Absorbs Direction**: Direction disappears as a section, Solution supersedes it.
-- **Scope** - numbered user stories, small and verifiable.
-- **Decisions** - implementation calls (link ADRs, don't restate) + testing seams per story (or "no tests - <why>"). When a decision is clearest **as code** - a type shape, schema, signature or state machine - inline that snippet, trimmed to the decision (not a working demo); the ticket inherits it.
+- **Solution** - the detailed fix; absorbs Direction.
+- **Scope** - numbered user stories, small and verifiable, one per line: `N. <story> - done when <observable> - seam: <interface>` (or `- no tests: <why>`).
+- **Decisions** - implementation calls (link ADRs, don't restate), and a **Lost** list: every alternative Direction cut, plus any ruled out since, each with why. A decision clearest **as code** - a type shape, schema, signature or state machine - goes inline, trimmed to the decision (not a working demo); the ticket inherits it.
 - **Out of scope** - kept as-is.
-- **Open questions** - only if *still genuinely open*. A final spec carries no stale questions, but resolving them is `to-spec`'s own step and not all of them are yours to answer - see the skill, not this file.
+- **Open questions** - only if still genuinely open (see the skill).
 
-`to-spec` does not stack brief sections next to PRD sections - it consumes them.
-
-## Template (final PRD)
+## Template
 
 ```
 # <feature>
@@ -39,9 +33,8 @@ Status: spec
 ## Problem
 ## Solution
 ## Scope
+1. <story> - done when <observable> - seam: <interface>
 ## Decisions
 ## Out of scope
 ## Open questions   (only if genuinely still open - otherwise omit)
 ```
-
-When `to-spec` publishes to the GitHub issue, the `# <feature>` H1 and `Status:` header are dropped from the body - the issue has its own title and the `solve:epic` label instead. Keep them in the on-disk file if you want the PRD versioned in git.
