@@ -205,7 +205,7 @@ Nothing records a stop - don't look for one. Resumed slices go before new ones, 
 Then look again. The drain's one pre-check covers every round.
 
 It ends one of these ways, never "keep going anyway":
-- **Nothing startable, slices still open** (blocked, or claimed by someone else) - **stop**, report which remain and what holds each; never take a blocked or someone else's slice. An empty startable query doesn't tell this from done: only `gh issue view <epic> --json subIssues --jq '[.subIssues[] | select(.state == "OPEN")]'` empty too means done.
+- **Nothing startable, slices still open** (blocked, or claimed by someone else) - **stop**, report which remain and what holds each; never take a blocked or someone else's slice. An empty startable query doesn't tell this from done: only `gh issue view <epic> --json subIssues --jq '[.subIssues.nodes[] | select(.state == "OPEN")]'` empty too means done.
 - **A slice can't be completed** - the halt above; resume once it's resolved.
 - **A merge refused, not for a conflict** - stop once the siblings it allows have merged (*Slice delivery*), and report the reason.
 - **An unresolved merge conflict**, or any conflict outside a slice merge - `git status` for the files, **stop and report**; never auto-resolve on the epic branch or merge unverified code.

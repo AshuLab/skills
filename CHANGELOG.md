@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## solve 0.34.1
+
+- `ship`: the open-slices check reads `.subIssues.nodes[]`; the old filter always errored, because `gh` returns an object there, not a list.
+
 ## solve 0.34.0
 
 - `ship`: **a freed lane drops its build output.** Once a slice merges and its lane is parked, the draining agent deletes the compiler and bundler output there, so lanes stop piling up gigabytes between rounds and until `land`. Dependencies, downloads and linked config stay; the lane's next slice compiles cold.
