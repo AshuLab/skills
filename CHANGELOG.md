@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## solve 0.34.0
+
+- `ship`: **a freed lane drops its build output.** Once a slice merges and its lane is parked, the draining agent deletes the compiler and bundler output there, so lanes stop piling up gigabytes between rounds and until `land`. Dependencies, downloads and linked config stay; the lane's next slice compiles cold.
+
 ## solve 0.33.0
 
 - **Every skill is rewritten shorter.** Most of the diff is prose tightening with no change in meaning: fewer rationale paragraphs, more bullets, shorter descriptions, the ASCII diagrams in `land` and `guide` gone, the multi-example report in `ship` cut to one example plus a field list. The two delivery-mode files in `ship` lose the policy they duplicated.

@@ -56,6 +56,7 @@ Symlinks and install carry over - skip *Making it runnable* **unless** the new b
 Either way, publish the branch the way the mode file's *Lane branches* says, before dispatch. The draining agent cuts it; the subagent builds on it, already checked out (*Delegate the build*).
 
 **Freeing a lane**: once the member's merge lands (*Close the loop* step 4 in `SKILL.md`), get off its branch so step 6 can delete it. Not `git switch <epic-branch>` - the shared tree holds it. Detach: `git fetch && git -C <lane-path> switch --detach origin/<epic-branch>`, and leave the lane parked there. Lanes are never torn down mid-drain.
+Then **clear its build output**: `git -C <lane-path> clean -ndX` lists what git ignores; `rm -rf` by full path only the compiler and bundler output in it (`dist`, `target`, `.build/out`, ...). Keep dependencies, downloads, linked config, whatever the bootstrap made, and anything you can't identify. Never delete with `git clean -X`: given `.build/out`, it takes all of `.build`. A failed delete goes in the report, it doesn't stop the drain.
 Only a landed merge frees a lane. In a halting batch every `ready-to-merge` member still merges and parks; these stay unparked on their own branch:
 - a stopped member's lane - left for whoever resolves the stop to inspect, not assigned to a later round until then;
 - a member whose merge stayed unresolved after the slice-branch attempt (*Resolving a slice-merge conflict* in `SKILL.md`) - attempt aborted, tree clean;
