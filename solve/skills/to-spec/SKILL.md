@@ -16,6 +16,8 @@ A published spec sent back (`pre-check`, `to-tickets`) is revised in place under
 
 Ask before you rewrite anything: the file stays a brief (`Status: sharpening`) until the user's calls are answered, each answer written into the section it settles. Nobody answers in this session -> comment the questions on the epic, or the `Source` issue (`docs/agents/solve.md`'s *comment on an existing issue*), or with neither hand them to whoever invoked you; publish nothing and stop. A later run resumes from the brief and that thread.
 
+**Unattended** - the issue has a triage comment with route `needs-shaping` and an **Envelope**: a call or hole inside it is yours - close it into Decisions as *decided (envelope)* and publish. Outside or unsure -> comment it on the issue as **Stopped in to-spec** and stop, as above. Milestone and extra labels: leave unset.
+
 ## Consume the brief, don't stack sections next to it
 
 - **Problem** and **Out of scope** stay as they are.

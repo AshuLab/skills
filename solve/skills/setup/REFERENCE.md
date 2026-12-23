@@ -20,7 +20,7 @@ Placement per `setup` step 5.
 
 This repo uses the **solve** skill set - ideas ship through `sharpen -> to-spec -> to-tickets -> ship -> land`, reaching for `tdd` / `code-review` / `code-post` / `code-resolve` when they earn it.
 
-**Tracker:** GitHub Issues via the `gh` CLI - work is labelled `solve:epic`, `solve:ticket`, `solve:refined`, `solve:raw`, `solve:epic:ready`.
+**Tracker:** GitHub Issues via the `gh` CLI - work is labelled `solve:epic`, `solve:ticket`, `solve:refined`, `solve:raw`, `solve:ready`.
 
 **The flow** - how work moves, who does what, when to use each skill: `docs/agents/solve-flow.md`.
 
@@ -40,6 +40,7 @@ This repo uses the **solve** skill set to take an idea from raw to shipped. Each
 The entry point is what you already know, not whether it's a feature or a bug:
 - the problem isn't clear (can't yet say what hurts, for whom, how you'd know it's fixed) -> `sharpen`; a fuzzy bug enters here too
 - the problem is clear, the cause isn't (it misbehaves and you don't know why) -> `diagnose`
+- an issue entering unattended preparation -> `triage` records `solve:triage:contained` for a clear, narrow change, `solve:triage:needs-shaping` when Solve can define the work inside a written envelope, or `solve:triage:needs-human` when a person must decide
 - both are clear, it's just work to cut -> `to-tickets`, or straight to `ship` if it's already one startable slice; if it came from outside (someone else's issue, a handed-down ticket) run `pre-check` first
 - first time in this repo and you want the labels up front, to choose how slices are delivered (a PR each, or a local merge), or a custom lane-worktree path or bootstrap -> `setup` (optional: without it github is inferred and the lane defaults apply; the repo needs a GitHub remote either way)
 
@@ -103,7 +104,7 @@ The commands the solve skills run in this repo: tracker, branching, lane worktre
 The flow and who does what are in `solve-flow.md`.
 
 ## Tracker
-Epics and tickets are GitHub Issues in `owner/name`, via the `gh` CLI. Labels: `solve:epic` (PRD and integration PR) | `solve:ticket` (slice) | `solve:refined` (fully defined, agent-ready) | `solve:raw` (found along the way, not yet sharpened) | `solve:epic:ready` (on the epic: tickets defined, design artifacts pushed, ready to run). `refined` means the ticket's definition is complete, not that it's unblocked - blocking is tracked separately via `blocked-by` edges. List them: `gh issue list --label solve:refined`.
+Epics and tickets are GitHub Issues in `owner/name`, via the `gh` CLI. Labels: `solve:epic` (PRD and integration PR) | `solve:ticket` (slice) | `solve:refined` (fully defined, agent-ready) | `solve:raw` (found along the way, not yet sharpened) | `solve:ready` (on the prepared issue after its tickets are published and its design artifacts are verified on the remote). `refined` means the ticket's definition is complete, not that it's unblocked - blocking is tracked separately via `blocked-by` edges. List them: `gh issue list --label solve:refined`.
 
 ### Tracker operations
 - publish a slice -> `gh issue create --title "<title>" --body-file <ticket> --label solve:ticket,solve:refined --parent <epic> --blocked-by <n,n> --milestone <epic's, if any>`
@@ -176,5 +177,3 @@ and **Branching operations** become the list below (**Tracker operations** swaps
 - integration PR (all slices closed) -> `gh pr create --base <destination> --head <epic-branch> --draft --label solve:epic` with `Closes #<epic>` in the body - for a human; ship never merges it (the human's merge closes the epic only if `<destination>` is the default branch)
 - land the epic (a human accepted the integration PR) -> `gh pr ready <pr>`, then `gh pr merge <pr> --merge`, then clean up in this order: `git worktree remove <path>` for each lane still standing, `git switch <destination> && git pull` (the drain may have left the epic branch checked out in the shared tree), delete `<epic-branch>`, delete any leftover slice branch under `<branch-type>/<feature>/*`, close `#<epic>` if the merge didn't. Every delete after `git fetch origin` + `git merge-base --is-ancestor origin/<branch> origin/<destination>`; a slice branch was never pushed, so prove it from the local ref (`git merge-base --is-ancestor <branch> origin/<destination>`) and delete it locally only - run the `land` skill rather than these by hand
 ```
-
-

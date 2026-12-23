@@ -28,10 +28,10 @@ npx skills@latest add AshuLab/skills
 
 Examples use Claude Code's `/solve:<name>`; the native Codex plugin uses `$solve:<name>`, a skills-only install `$<name>`. Restart the session so the skills load, then:
 
-1. **`/solve:setup`** - optional: creates the `solve:*` labels, picks how slices are delivered (a PR each, or a local merge) and where a parallel batch's lane worktrees go and how they boot, and writes `docs/agents/solve.md` (tracker, branching, lane worktrees) and `docs/agents/solve-flow.md` (the flow). Skipped, labels are created on first use with default lane settings - except `solve:epic:ready`, which `to-tickets` reports missing and points back here. Either way the repo needs a GitHub remote.
+1. **`/solve:setup`** - optional: creates the `solve:*` labels, picks how slices are delivered (a PR each, or a local merge) and where a parallel batch's lane worktrees go and how they boot, and writes `docs/agents/solve.md` (tracker, branching, lane worktrees) and `docs/agents/solve-flow.md` (the flow). Skipped, the lane defaults apply, but only `solve:raw` gets created on first use - the other `solve:*` labels come from `setup`, so run it once before `to-spec` publishes. Either way the repo needs a GitHub remote.
 2. **`/solve:sharpen <your idea>`** - checks it isn't already built, captures the thinking as glossary entries and ADRs, and leaves a brief at `docs/specs/<feature>.md`. A raw idea gets grilled first by `/follow:pushback` (install `follow`, or `sharpen` walks the questions itself).
 3. **`/solve:to-spec`** - turns the brief into a PRD - each story with how it's verified and where it's tested - asks the product calls before writing, and publishes it as the epic issue.
-4. **`/solve:to-tickets`** - cuts the PRD into vertical slices, each citing the story it delivers, with a definition of done and blocking edges. Its last step is the **hand-off**: the epic branch goes to the remote with the design artifacts as its first commit, the tree goes back where it was, and the epic is marked `solve:epic:ready`.
+4. **`/solve:to-tickets`** - cuts the PRD into vertical slices, each citing the story it delivers, with a definition of done and blocking edges. Its last step is the **hand-off**: the epic branch goes to the remote with the design artifacts as its first commit, the tree goes back where it was, and the epic is marked `solve:ready`.
 5. **`/solve:ship <ticket>`** - claims it, builds it, closes the loop. Hand it the **epic** and it drains every slice in dependency order, unattended, ending at a draft integration PR.
 6. **`/solve:land <epic>`** - after *you* read the integration PR and accept it: merges it and cleans up what the drain left (lane worktrees, epic and slice branches, the epic issue). `ship` stops short of this on purpose; `land` is where a person says go.
 
@@ -75,6 +75,7 @@ Feed the thinking | evidence for sharpen
 
 On-ramps | you don't always start from a new idea
   | diagnose - hard bug / performance regression
+  | triage - route an issue for unattended preparation
 
 Parking | found along the way, not for now
   | file-issue - one raw GitHub issue (approved first), then back to work;
@@ -82,7 +83,19 @@ Parking | found along the way, not for now
 ```
 
 Each boundary is a **guard**: it forces you to close the previous phase before moving on - that's what stops you coding a half-baked idea.
-The `sharpen` / `to-spec` boundary earns its keep twice. `to-spec` may not interview you, so a question that comes up while it writes exposes a hole in the brief instead of getting patched over mid-draft. And it's the last stop before the work becomes **visible to other people**: `to-spec` publishes the epic issue, so the brief gets a human read before anything lands in your team's repo.
+The `sharpen` / `to-spec` boundary earns its keep twice. `to-spec` runs no new interview, so a gap it finds while writing comes back as a question - or goes back to `sharpen` - instead of getting patched over mid-draft. And it's the last stop before the work becomes **visible to other people**: `to-spec` publishes the epic issue, so the brief gets a human read before anything lands in your team's repo.
+
+## Unattended triage
+
+`triage` records the route and the reason in an issue comment and applies its matching label. The route depends on scope and who can make the decisions.
+
+| Label | When it applies | What happens next |
+| --- | --- | --- |
+| `solve:triage:contained` | The change is clear and narrow enough to prepare directly. | `triage` writes the spec, publishes one ticket and runs the `to-tickets` hand-off. |
+| `solve:triage:needs-shaping` | The work needs more definition, and Solve can make the decisions within a written envelope. | `sharpen`, `to-spec` and `to-tickets` use that envelope to prepare the work. |
+| `solve:triage:needs-human` | A person needs to make a decision before preparation can continue. | `triage` leaves the question on the issue and stops. |
+
+Both preparation routes set `solve:ready` after the tickets are published and the design artifacts are verified on the remote. Run `setup` to create the route labels and `solve:ready`.
 
 ## Design principles (non-negotiable - otherwise it's a collection, not a system)
 
@@ -122,18 +135,17 @@ All of it is committed and versioned, not scratch. Epics and tickets are GitHub 
 
 - `to-spec` publishes the PRD as the epic issue (`solve:epic`). The file stays canonical - re-runs publish the issue body from it - and each Scope story carries its "done when" and its testing seam.
 - `to-tickets` publishes each slice as a sub-issue (`solve:ticket` + `solve:refined`) with real `blocked-by` edges - native GitHub features via `gh`, no Projects v2. Each ticket quotes the story it delivers and names that story's seam.
-- The **hand-off** (end of `to-tickets`) cuts the epic branch, commits the design artifacts (spec, ADRs, glossary edits, research findings) as its first commit, pushes it and labels the epic `solve:epic:ready`, so a run from another clone finds them on the remote.
+- The **hand-off** (end of `to-tickets`) publishes the design artifacts (spec, ADRs, glossary edits, research findings) as the first commit on the epic branch and verifies the push. Once the tickets are published and the artifacts are on the remote, `to-tickets` sets `solve:ready` on the open issue. `setup` creates the label.
 - `ship` merges each slice into the feature's **epic branch** - off it, or off its blocker when stacked - **merge-only**, never squash or rebase. Once every slice is closed: one draft integration PR (epic -> destination), labelled `solve:epic`, with `Closes #<epic>`, any **Unresolved slice checks**, any **Issues to file** an unattended drain found but didn't publish, and the lane cleanup for `land`.
-- Four labels track an epic's state, each with one owner. Solve sets `solve:epic:ready` (`setup` creates it). The external orchestrator that reads `ready` and runs the epic sets, and creates if missing, `solve:epic:running`, `solve:epic:needs-human` and `solve:epic:ready-for-test`.
 - `file-issue` publishes a raw issue (`solve:raw`) - a parked finding, not a ticket.
 - `vocab` keeps the glossary and ADRs as files, sorted by topic with an index each, so a reader opens only the part that matters.
 
-A **GitHub remote is required**: branches get pushed, bases resolve from `origin/`, issues and PRs live there, and no branch is deleted without checking the merge against its remote ref.
+A **GitHub remote is required**: issues, the epic branch and the integration PR live there in both delivery modes, and no branch is deleted before its merge is proven. Also needed: git 2.40+, `gh` 2.94+ with triage permission on the repo, and on GitHub Enterprise Server 3.19+ (below it, blocking edges fail silently).
 
 Also:
 
 - **Slice delivery is a mode: `github` (default) or `local`.** `github`: each slice is its own PR, merged server-side. `local`: no slice PRs - `ship` merges each slice with a merge commit and pushes only the epic branch, for repos where a CI run per slice is the cost. Each mode is one whole file of `ship` (`SLICES-GITHUB.md`, `SLICES-LOCAL.md`), read instead of the other.
-- **Epics drain in the shared tree; only a parallel batch uses worktrees.** `ship` builds up to 3 slices at once, each in a **lane** worktree (`~/.solve/worktrees/<repo>/<feature>--lane-<N>/` by default), reused round after round; path and bootstrap come from `docs/agents/solve.md`. Two epics don't drain in one clone - use another clone for the second. `ship` never removes a lane; it lists them in the integration PR for `land`.
+- **Epics drain in the shared tree; only a parallel batch uses worktrees.** `ship` builds up to 3 slices at once, each in a **lane** worktree (`~/.solve/worktrees/<repo>/<feature>--lane-<N>/` by default), reused round after round; path and bootstrap come from `docs/agents/solve.md`. Two epics don't drain in one clone - `ship` stops when it finds another epic's lanes or branch; use another clone for the second. `ship` never removes a lane; it lists them in the integration PR for `land`.
 - **A drain can resume.** Re-run on the same epic, `ship` picks up its own unfinished slices (claimed and with a branch or PR) before new ones.
 - `code-review` and `diagnose` persist no file - their output is feedback. `code-resolve` writes to the PR (replies, a summary, deferred items) and files out-of-scope comments as issues. `code-post` turns findings into PR comments, a ticket or an ADR. A design gap from `diagnose` becomes an ADR via `vocab`, or a raw issue via `file-issue`.
 - **Agent scratch** - repro scripts, intermediate output, reports, throwaway drafts - goes to `$TMPDIR`, never the repo. A repro worth keeping becomes a regression test.
@@ -157,6 +169,7 @@ Also:
 | research     | feed          | you / sharpen           |
 | prototype    | feed          | you / sharpen           |
 | diagnose     | on-ramp       | you                     |
+| triage       | on-ramp       | you / an orchestrator   |
 | file-issue   | parking       | you / code-resolve / ship |
 | guide        | router        | you                     |
 

@@ -13,6 +13,7 @@ What you already know sets the entry, not whether it's a feature or a bug:
 
 - **The problem isn't clear** - can't yet name what hurts, for whom, or how you'd know it's fixed -> `sharpen`. A fuzzy bug ("it feels slow") enters here too.
 - **The problem is clear, the cause isn't** - it misbehaves and you don't know why -> `diagnose`.
+- **An issue for unattended preparation** - `triage` chooses `contained`, `needs-shaping` or `needs-human` based on scope and who can make the decisions.
 - **Both are clear, just work to cut** -> `to-tickets` to split it, or `ship` if it's already one startable slice. Came from outside (someone else's issue, a handed-down ticket)? `pre-check` first.
 - **Configuring the repo** (first time or later) - labels up front, slice delivery, a custom lane-worktree path or bootstrap -> `setup`. Optional: without it the defaults apply; the repo needs a GitHub remote either way.
 

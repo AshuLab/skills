@@ -36,7 +36,10 @@ gh label create solve:epic    --color 8957e5 --description "Feature epic: PRD sp
 gh label create solve:ticket  --color 0969da --description "A vertical slice of an epic" --force
 gh label create solve:refined --color 1a7f37 --description "Slice fully defined; dependencies set separately" --force
 gh label create solve:raw     --color fbca04 --description "Found along the way, not yet sharpened" --force
-gh label create solve:epic:ready --color 0b7285 --description "Epic ready to run: tickets defined, artifacts pushed" --force
+gh label create solve:ready   --color 0b7285 --description "Tickets published and design artifacts verified on the remote" --force
+gh label create solve:triage:contained     --color 1a7f37 --description "Triage: clear, contained change" --force
+gh label create solve:triage:needs-shaping --color 0969da --description "Triage: define the work inside the decision envelope" --force
+gh label create solve:triage:needs-human   --color d1242f --description "Triage: a person must decide" --force
 ```
 
 ## 4. Slice delivery, then worktrees
