@@ -75,6 +75,8 @@ Check for **shared-point contention** across slices with no blocker between them
 Show the slice list - granularity, blocking edges, the story -> slices mapping, and what each slice's blast radius added beyond the spec - and adjust from the reply; never publish off a first guess. A re-cut re-runs the blast-radius check on the slices it changed.
 A closed-choice UI only when you're genuinely torn between two concrete cuts (e.g. 3 slices vs 5); otherwise show the draft in prose and wait.
 
+**Unattended** - the epic has a triage comment with route `needs-shaping` and an **Envelope**: run every check above, then publish without showing the draft; slicing is inside the envelope. A slice that needs a call outside it -> comment it on the epic as **Stopped in to-tickets**, publish nothing, stop.
+
 ## Publish the slices
 
 Read the epic's milestone **before creating anything** (`gh issue view <epic> --json milestone`) and carry it onto every slice; none -> nothing to carry, nothing to ask. Labels don't inherit: each slice gets only `solve:ticket` + `solve:refined`, **blocked or not** - `refined` means the definition is complete, not that it's unblocked; blocking lives in the `blocked-by` edges.
@@ -86,7 +88,7 @@ Throttle the loop - creating issues too fast trips rate limiting.
 
 ## Hand off the epic
 
-The last step, in this same tree and session: the design artifacts exist only as uncommitted files here, and the remote is the only place an orchestrator on another clone can read them. No confirmation gate on the happy path - they were approved at `to-spec` and above; only a deviation (below) stops and waits.
+The last step, in this same tree and session: publish the design artifacts from this working tree so they are available from a fresh clone. No confirmation gate on the happy path - they were approved at `to-spec` and above; only a deviation (below) stops and waits.
 
 1. **Find the artifacts** with the classification in `ship`'s *Clean the tree, cut the epic branch* - its *epic-level design artifacts* case; reference it, don't restate or invent another. The repo's own config is that section's other case: it stays loose. Note the branch you are on.
 2. **Resolve `<feature>` once**: slugify this epic issue's title exactly as `ship`'s *Build it* does. `<epic-branch>` is the exact name `docs/agents/solve.md` -> **Branching** gives for it - never a pattern match over the remote's branches (another epic's branch must not read as this one's). Never re-slugify.
@@ -94,7 +96,7 @@ The last step, in this same tree and session: the design artifacts exist only as
 4. **Commit by path**: `git add -- <artifact paths>`, then `git commit -m "<feature>: design artifacts" -- <artifact paths>` - nothing else loose comes along; it's the branch's first commit. Then `git push`.
 5. **Verify the push**: `git ls-remote origin <epic-branch>` returns the commit you just made (`git rev-parse HEAD`). Until it does, nothing below happens.
 6. **Switch back** to the branch you started on - the epic branch is never left checked out (`ship` checks it out when it drains), and the artifacts are no longer loose in the tree.
-7. **Mark it ready**: if the epic issue is still open, `gh issue edit <epic> --add-label solve:epic:ready` (harmless to repeat). A missing label is reported with a pointer to `/solve:setup` - never created here; the branch is already pushed.
+7. **Mark it ready**: if the epic issue is still open, `gh issue edit <epic> --add-label solve:ready` (harmless to repeat). A missing label is reported with a pointer to `/solve:setup` - never created here; the branch is already pushed.
 
 Re-running is safe; each case is decided before touching anything:
 

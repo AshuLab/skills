@@ -55,13 +55,22 @@ The questions running out isn't `sharpen` being done; the brief is.
 
 **Never settle a call that's the user's by writing the brief around it.**
 If your read overturns the framing they arrived with, put it to them in prose and wait.
-Neither a missing choice UI nor nobody there to answer is permission to decide alone - wait.
+Neither a missing choice UI nor nobody there to answer is permission to decide alone - wait. Only exception: *Unattended*, below.
 
 **Open questions** are only what the conversation couldn't settle - the few that genuinely need `research` or a `prototype`.
 If one more question would settle it, settle it now; a brief ending in a pile of open questions means the grilling stopped early.
 
 **A call that's the user's is never an open question** - it's *Never settle a call that's the user's*, above, and the misfile that costs the most.
 Open questions are what nobody knows yet and investigation would answer; a product call is something the user knows and you don't. Parking it in the list looks diligent while deferring the ask, and `to-spec` hands it straight back, because it sorts them before answering - a round trip, not an answer. Ask it now, in prose, and wait.
+
+## Unattended
+
+The issue has a triage comment with route `needs-shaping` and an **Envelope** -> nobody answers this run:
+
+- Skip `follow:pushback`; answer each question yourself from that comment, the issue, the code and the docs.
+- Inside the envelope -> settle it; note it in Direction as *Decided (envelope):* choice and why.
+- Outside or unsure -> one issue comment, **Stopped in sharpen**: question, options, trade-off one line each, no lean on product calls. Stop.
+- Never stop to confirm or show a draft inside it.
 
 ## Leave the brief
 

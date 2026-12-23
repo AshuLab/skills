@@ -1,0 +1,4 @@
+interface:
+  display_name: "Triage"
+  short_description: "Route an issue for unattended preparation"
+  default_prompt: "Use $triage to route this GitHub issue for unattended preparation."

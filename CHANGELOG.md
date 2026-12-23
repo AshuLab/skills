@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## solve 0.35.0
+
+- `triage`: **new skill - routes a GitHub issue for unattended preparation.** It lists the decisions the change needs, checks each against a fixed envelope of what an agent may decide, and records the route in an issue comment and a label: `solve:triage:contained` (it prepares a one-slice epic and hands it off), `solve:triage:needs-shaping` (it leaves a written envelope for the next skills) or `solve:triage:needs-human` (it leaves the question and stops). A bug goes through `diagnose` first. It writes no code.
+- `sharpen`, `to-spec`, `to-tickets`: **an unattended path.** On an issue triaged `needs-shaping` with an envelope, they decide what falls inside it without asking; anything outside, or in doubt, becomes a **Stopped in <skill>** comment and the run stops.
+- **Breaking: `solve:epic:ready` is now `solve:ready`.** Re-run `/solve:setup` in repos already configured: it creates `solve:ready` and the `solve:triage:*` labels, and `to-tickets` reports `solve:ready` missing until then. The old label is not removed or migrated; anything that reads it has to switch.
+- `README`: documents unattended triage and the required `git` / `gh` versions, and drops the list of epic state labels owned by the external orchestrator.
+
 ## solve 0.34.1
 
 - `ship`: the open-slices check reads `.subIssues.nodes[]`; the old filter always errored, because `gh` returns an object there, not a list.
